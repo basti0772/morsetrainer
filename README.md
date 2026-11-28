@@ -2,12 +2,12 @@
 
 Ein Morse-Trainer mit Touchdisplay, echter Morsetaste und aktivem Summer. Das Menü bietet freies Morsen, Buchstaben- und Hörtraining sowie eine **Namens-Challenge** für Veranstaltungen mit druckbaren Urkunden.
 
-**[Firmware im Browser per USB installieren](https://esphome.github.io/esp-web-tools/?manifest=https%3A%2F%2Fraw.githubusercontent.com%2FBasti0772%2Fmorsetrainer%2Fmain%2Ffirmware%2Fmanifest.json#demo)**
+**[Morse-Trainer öffnen und per USB installieren](https://basti0772.github.io/morsetrainer/)**
 
 ## Installation per USB
 
 1. Einen klassischen **ESP32 mit 4 MB Flash** (z. B. ein ESP32-WROOM-32-DevKit) über ein USB-Datenkabel anschließen. Einen eventuell geöffneten seriellen Monitor schließen.
-2. Den Installer oben in Chrome oder Edge am Computer öffnen. **Connect** anklicken und den USB-Port des ESP32 auswählen.
+2. Die Projektseite oben in Chrome oder Edge am Computer öffnen. **Per USB flashen** anklicken und den USB-Port des ESP32 auswählen.
 3. Im Installationsdialog **ESP32 Morse-Trainer mit Namens-Challenge** auswählen. Bei einem Update des Trainers **Erase device** abgewählt lassen, um die vorhandene Kalibrierung, Statistik und LittleFS-Teilnehmerdaten zu behalten. Eine vollständige Löschung entfernt diese Daten.
 4. Nach dem Neustart bei der ersten Inbetriebnahme die vier Fadenkreuze antippen. Später ist das unter **Einstellungen → Touch kalibrieren** erneut möglich.
 
@@ -65,3 +65,7 @@ arduino-cli upload --fqbn esp32:esp32:esp32 --port COM4 MorseTrainer
 ```
 
 `COM4` durch den eigenen Port ersetzen. Der separate [KY-012-Testsketch](KY012Test/KY012Test.ino) schaltet ausschließlich den Summer im 500-ms-Takt.
+
+## Webseite veröffentlichen
+
+GitHub Pages liefert die Projektseite und die vier Firmwareteile gemeinsam aus dem Branch `gh-pages` aus. Zum Ausrollen eines geprüften Stands von `main` den Branch per Fast-Forward aktualisieren (`git push origin main:gh-pages`).
