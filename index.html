@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101719">
+  <meta name="description" content="ESP32 Morse-Trainer mit Namens-Challenge direkt per USB im Browser installieren. Mit Displayvorschau, Pinbelegung und Nachbauanleitung.">
+  <title>Morse-Trainer · USB-Installer für ESP32</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="web/style.css">
+  <script type="module" src="web/install.js"></script>
+</head>
+<body>
+<header><div class="bar wrap">
+  <a class="brand" href="./"><i class="mark" aria-hidden="true">•• ━</i>Morse-Trainer</a>
+  <nav aria-label="Projekt"><a href="#aufbau">Hardware</a><a href="https://github.com/Basti0772/morsetrainer">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+  <div class="hero">
+    <section class="intro">
+      <h1>Morse-Trainer<span>für den ESP32.</span></h1>
+      <p>Punkte und Striche mit der Morsetaste üben, Zeichen nach Gehör erkennen und in der Namens-Challenge den eigenen Namen morsen.</p>
+    </section>
+    <figure class="preview">
+      <div class="display"><img src="web/menue.png" width="320" height="240" alt="Hauptmenü mit freiem Morsen, Buchstaben- und Hörtraining sowie der Namens-Challenge"></div>
+      <figcaption><span>Displayvorschau</span><span>ILI9341 · 320 × 240</span></figcaption>
+    </figure>
+    <section class="install" id="installation" aria-labelledby="install-title">
+      <div class="card-head"><span>USB-Installer</span><span id="version"></span></div>
+      <h2 id="install-title">Firmware installieren</h2>
+      <p>Für den klassischen ESP32 mit 4 MB Flash und ILI9341-Touchdisplay.</p>
+      <ol>
+        <li><strong>Board anschließen</strong><small>USB-Datenkabel verwenden und den seriellen Monitor schließen.</small></li>
+        <li><strong>USB-Port auswählen</strong><small>Unten klicken und den Anschluss deines ESP32 im Browser auswählen.</small></li>
+        <li><strong>Installation bestätigen</strong><small>Das Board bis zum Abschluss angeschlossen lassen.</small></li>
+      </ol>
+      <esp-web-install-button id="installer" manifest="firmware/manifest.json">
+        <button type="button" slot="activate" id="flash" disabled>Per USB flashen</button>
+        <span slot="unsupported">Zum Flashen diese Seite in Chrome oder Edge am Computer öffnen.</span>
+        <span slot="not-allowed">Bitte öffne den Installer direkt über HTTPS.</span>
+      </esp-web-install-button>
+      <p id="status" class="status" role="status" aria-live="polite">Installer wird geladen …</p>
+      <noscript><p>Aktiviere JavaScript für die USB-Installation.</p></noscript>
+      <aside><b>Beim Update Daten behalten</b><br>„Erase device“ abgewählt lassen, um Touchkalibrierung, Statistik und Teilnehmerdaten zu erhalten.</aside>
+    </section>
+  </div>
+  <div class="guides">
+    <section id="aufbau"><h2>Hardware &amp; Pinbelegung</h2>
+      <table><caption>GPIO-Nummern am ESP32</caption><tbody>
+        <tr><th scope="row">TFT + Touch · SCK / MOSI / MISO</th><td>18 / 23 / 19</td></tr>
+        <tr><th scope="row">ILI9341 · CS / DC / RST</th><td>15 / 2 / 4</td></tr>
+        <tr><th scope="row">XPT2046 · Touch-CS</th><td>32</td></tr>
+        <tr><th scope="row">Morsetaste / KY-012</th><td>21 / 22</td></tr>
+      </tbody></table>
+      <a href="https://github.com/Basti0772/morsetrainer#pinbelegung">Vollständige Verdrahtung und Teileliste</a>
+    </section>
+    <section><h2>Nach dem ersten Start</h2>
+      <p>Tippe die vier Fadenkreuze an, um das Display zu kalibrieren. Wähle <strong>Freies Morsen</strong> und drücke die Taste kurz. Nach der Zeichenpause erscheint ein E.</p>
+      <h3>Namens-Challenge starten</h3>
+      <p>Wähle die Challenge am Display und verbinde dich mit dem WLAN <strong>Morse-Challenge</strong>. Das Passwort steht auf dem Display. Öffne anschließend <a href="http://192.168.4.1">192.168.4.1</a> im Browser.</p>
+    </section>
+  </div>
+  <details><summary>Mein ESP32 wird nicht erkannt</summary><p>Prüfe das USB-Datenkabel und schließe andere Programme, die den Port verwenden. Bei Boards mit manueller Boot-Taste halte BOOT beim Verbindungsaufbau gedrückt und lass sie los, sobald die Verbindung steht. Weitere Hilfe bietet die <a href="https://github.com/Basti0772/morsetrainer#installation-per-usb">Installationsanleitung</a>.</p></details>
+</main>
+<footer class="wrap"><span>Morse-Trainer · ESP32</span><a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a></footer>
+</body></html>
