@@ -1,5 +1,6 @@
 #include "Trainer.h"
 #include <math.h>
+#include "EventMode.h"
 
 const int crossX[4] = {18, 301, 18, 301};
 const int crossY[4] = {20, 20, 220, 220};
@@ -15,6 +16,8 @@ Point lastSample{};
 uint32_t sampledAt = 0, lastContact = 0;
 int samples = 0, sumX = 0, sumY = 0;
 bool latched = false;
+Control contact = Control::None;
+uint8_t outsideSamples = 0;
 
 int32_t determinant(const Calibration& c) {
   return (c.right.x - c.origin.x) * (c.bottom.y - c.origin.y)
@@ -89,20 +92,36 @@ void pollTouch(uint32_t now) {
   const int pressure = display.getTouchRawZ();
   if (pressure < (latched ? 200 : 350)) {
     samples = 0;
-    if (now - lastContact >= 45) latched = false;
+    if (latched && now - lastContact >= (contact == Control::EventKey ? 16u : 45u)) {
+      latched = false;
+      highlight(Control::None);
+      if (contact == Control::EventKey) eventTouch(false);
+      else if (contact != Control::Menu || screen != Screen::Event || challenge.stage == Stage::Ready || challenge.stage == Stage::Success) activate(contact);
+      contact = Control::None;
+    }
     return;
   }
   lastContact = now;
-  if (latched) return;
+  if (latched && contact == Control::None) return;
   uint16_t x, y;
   display.getTouchRaw(&x, &y);
+  if (latched) {
+    Point hit = toScreen(active, {int16_t(x), int16_t(y)});
+    if (controlAt(hit.x, hit.y) == contact) outsideSamples = 0;
+    else if (++outsideSamples >= 3) {
+      if (contact == Control::EventKey) eventTouch(false);
+      contact = Control::None;
+      highlight(Control::None);
+    }
+    return;
+  }
   if (!samples || abs(int(x) - lastSample.x) > 65 || abs(int(y) - lastSample.y) > 65) {
     sumX = sumY = samples = 0;
   }
   lastSample = {int16_t(x), int16_t(y)};
   sumX += x;
   sumY += y;
-  if (++samples < 4) return;
+  if (++samples < (screen == Screen::Event && challenge.accepting() ? 2 : 4)) return;
   latched = true;
   Point raw{int16_t(sumX / samples), int16_t(sumY / samples)};
   samples = 0;
@@ -110,6 +129,9 @@ void pollTouch(uint32_t now) {
     capturePoint(raw);
   } else {
     Point hit = toScreen(active, raw);
-    if (hit.x >= 0 && hit.x < 320 && hit.y >= 0 && hit.y < 240) onTap(hit.x, hit.y);
+    contact = controlAt(hit.x, hit.y);
+    outsideSamples = 0;
+    if (contact == Control::EventKey) eventTouch(true);
+    highlight(contact);
   }
 }

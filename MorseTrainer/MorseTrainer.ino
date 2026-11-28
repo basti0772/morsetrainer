@@ -1,15 +1,9 @@
 #include "Trainer.h"
+#include "EventMode.h"
 
 constexpr uint8_t buttonPin = 21, buzzerPin = 22;
 constexpr uint32_t debounceMs = 20;
-constexpr const char* morse[] = {
-  ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---",
-  "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-",
-  "..-", "...-", ".--", "-..-", "-.--", "--..",
-  "-----", ".----", "..---", "...--", "....-", ".....", "-....",
-  "--...", "---..", "----."
-};
-static_assert(sizeof(morse) / sizeof(morse[0]) == symbolCount);
+
 
 TFT_eSPI display;
 Preferences prefs;
@@ -31,7 +25,7 @@ uint32_t phaseStart = 0, phaseMs = 0;
 uint32_t unitMs() { return (1200u + wpm / 2) / wpm; }
 
 void updateBuzzer() {
-  digitalWrite(buzzerPin, pressed || playbackTone ? HIGH : LOW);
+  digitalWrite(buzzerPin, (screen == Screen::Event ? challenge.sounding : pressed || playbackTone) ? HIGH : LOW);
 }
 
 void startPlayback() {
@@ -50,14 +44,14 @@ void servicePlayback(uint32_t now) {
   if (playbackTone) {
     playbackTone = false;
     ++playIndex;
-    if (morse[target][playIndex] == '\0') {
+    if (morseFor(alphabet[target])[playIndex] == '\0') {
       playing = false;
       invalidate(0x3e);
     }
     phaseMs = unitMs();
   } else {
     playbackTone = true;
-    phaseMs = (morse[target][playIndex] == '.' ? 1 : 3) * unitMs();
+    phaseMs = (morseFor(alphabet[target])[playIndex] == '.' ? 1 : 3) * unitMs();
   }
   updateBuzzer();
 }
@@ -81,7 +75,9 @@ void newListeningRound() {
 }
 
 void openScreen(Screen next) {
+  if (screen == Screen::Event) leaveEvent();
   screen = next;
+  if (next == Screen::Event) enterEvent();
   playing = playbackTone = false;
   updateBuzzer();
   recording = pendingLetter = pendingSpace = false;
@@ -115,7 +111,7 @@ void appendText(char ch) {
 void finishLetter() {
   char decoded = '?';
   for (uint8_t i = 0; i < symbolCount; ++i) {
-    if (strcmp(code, morse[i]) == 0) { decoded = alphabet[i]; break; }
+    if (strcmp(code, morseFor(alphabet[i])) == 0) { decoded = alphabet[i]; break; }
   }
   pendingLetter = false;
   if (screen == Screen::Free) {
@@ -164,34 +160,33 @@ void serviceKey(uint32_t now) {
   }
 }
 
-void onTap(int x, int y) {
-  int row = y / 40;
-  if (screen == Screen::Menu) {
-    constexpr Screen pages[] = {Screen::Free, Screen::Letters, Screen::Listening,
-                                Screen::Settings, Screen::Stats};
-    if (row >= 1 && row <= 5) openScreen(pages[row - 1]);
-    return;
-  }
-  if (row == 0 && x >= 236) { openScreen(Screen::Menu); return; }
-  if (screen == Screen::Settings) {
-    if (row == 2 && (x < 100 || x >= 220)) {
-      int next = constrain(wpm + (x < 100 ? -1 : 1), minWpm, maxWpm);
-      if (next != wpm) {
-        wpm = next;
-        prefs.putUChar("wpm", wpm);
-        invalidate(0x04);
-      }
-    }
-    if (row == 4) openScreen(Screen::Calibration);
-  } else if (screen == Screen::Listening && !playing) {
-    if (row == 5) {
+void activate(Control control) {
+  switch (control) {
+    case Control::Menu: openScreen(Screen::Menu); break;
+    case Control::Event: openScreen(Screen::Event); break;
+    case Control::EventKey: break;
+    case Control::Free: openScreen(Screen::Free); break;
+    case Control::Letters: openScreen(Screen::Letters); break;
+    case Control::Listening: openScreen(Screen::Listening); break;
+    case Control::Settings: openScreen(Screen::Settings); break;
+    case Control::Stats: openScreen(Screen::Stats); break;
+    case Control::Calibrate: openScreen(Screen::Calibration); break;
+    case Control::Slower:
+    case Control::Faster:
+      wpm = constrain(wpm + (control == Control::Slower ? -1 : 1), minWpm, maxWpm);
+      prefs.putUChar("wpm", wpm);
+      invalidate(0x04);
+      break;
+    case Control::ReplayOrNext:
       if (verdict == Verdict::None) startPlayback();
       else newListeningRound();
-    } else if ((row == 2 || row == 3) && verdict == Verdict::None) {
-      int index = (row - 2) * 2 + (x >= 160);
-      scoreAnswer(listeningScore, "listening", alphabet[choices[index]]);
+      break;
+    case Control::Choice0: case Control::Choice1:
+    case Control::Choice2: case Control::Choice3:
+      scoreAnswer(listeningScore, "listening", alphabet[choices[int(control) - int(Control::Choice0)]]);
       invalidate(0x3e);
-    }
+      break;
+    case Control::None: break;
   }
 }
 
@@ -219,5 +214,10 @@ void loop() {
   serviceKey(now);
   servicePlayback(now);
   pollTouch(now);
+  if (screen == Screen::Event) {
+    bool oldTone = challenge.sounding;
+    serviceEvent(now, pressed);
+    if (oldTone != challenge.sounding) updateBuzzer();
+  }
   paintNextRow();
 }
